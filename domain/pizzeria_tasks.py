@@ -18,11 +18,13 @@ class PizzeriaCreateTaskData(BaseModel):
     title: str = Field(...)
     description: str = Field(...)
     status: TaskStatus = Field(default=TaskStatus.TODO)
+    assigned_to_id: int | None = None
 
 class PizzeriaUpdateTaskData(BaseModel):
     title: str | None = Field(None)
     description: str | None = Field(None)
     status: TaskStatus | None = Field(None)
+    assigned_to_id: int | None = None
     expected_version: int = Field(..., ge=1)
 
 class CursorTask(BaseModel):

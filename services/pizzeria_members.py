@@ -92,10 +92,23 @@ def update_pizzeria_member(
         )
 
         if member is None:
+            existing = member_repo.get_pizzeria_member(
+                session=session,
+                user_id=user_id,
+                pizzeria_id=pizzeria_id,
+            )
+             
             session.rollback()
+
+            if existing is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Pizzeria member not found",
+                )
+
             raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Pizzeria member not found",
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Pizzeria member version conflict",
             )
 
         session.commit()

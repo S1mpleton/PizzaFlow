@@ -87,9 +87,13 @@ def init_upload_multipart_file(
     )
 
     try:
+        file_id = file.id  # for PyCharm warning
+        if file_id is None:
+            raise RuntimeError("File ID was not generated")
+
         upload_session = upload_sessions_repo.create_upload_session(
             session=session,
-            file_id=file.id, #  raise RuntimeError("File ID was not generated")
+            file_id=file_id, 
             upload_id=upload_id,
         )
         session.commit()

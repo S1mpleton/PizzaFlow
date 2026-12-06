@@ -3,8 +3,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from api.schemas.files import FileDownloadResponse, FileResponse, \
-    FileUploadInitRequest, FileUploadInitResponse, FileMultipartUploadInitResponse, FileMultipartUploadResponse
+from api.schemas.files import (
+    FileDownloadResponse, FileResponse,
+    FileUploadInitRequest, FileUploadInitResponse, 
+    FileMultipartUploadInitResponse, FileMultipartUploadResponse
+)
 from core.jwt.validate import ValidateToken
 from infrastructure.database.session import SessionDep
 from infrastructure.storage.config import EXPIRES_IN
@@ -13,7 +16,7 @@ from services import files as file_service
 
 router = APIRouter(
     prefix="/files",
-    tags=["Files🗒️"],
+    tags=["Files 🗒️"],
 )
 
 @router.post(

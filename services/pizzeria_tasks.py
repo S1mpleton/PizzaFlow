@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from domain.pizzeria_tasks import PizzeriaCreateTaskData, PizzeriaUpdateTaskData, TaskStatus, decode_cursor, encode_cursor
 from infrastructure.database.models.pizzeria_task import PizzeriaTask
 from infrastructure.database.repositories import pizzeria_tasks as task_repo
+from infrastructure.database.repositories import pizzeria_members as member_repo
 
 
 
@@ -19,8 +20,20 @@ def create_task(
         pizzeria_id=pizzeria_id,
         **task_data.model_dump()
     )
-
     try:
+        if task_data.assigned_to_id is not None:
+            pizzeria_member = member_repo.get_pizzeria_member(
+                session=session,
+                user_id=task_data.assigned_to_id,
+                pizzeria_id=pizzeria_id
+                )
+            
+            if pizzeria_member is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Assigned user is not a member of the pizzeria",
+                )
+
         task_repo.create_task(session, task)
         session.commit()
         session.refresh(task)
@@ -101,9 +114,14 @@ def get_tasks_by_cursor(
     if has_next:
         last_task = page_tasks[-1]
 
+        last_task_id = last_task.id # for PyCharm warning
+        
+        if last_task_id is None:
+            raise RuntimeError("Task ID was not generated")
+
         next_cursor = encode_cursor(
             created_at=last_task.created_at,
-            task_id=last_task.id
+            task_id=last_task_id
         )
 
     return page_tasks, next_cursor
@@ -112,20 +130,33 @@ def update_task(
         session: Session,
         task_id: int,
         pizzeria_id: int,
-        update_task_data: PizzeriaUpdateTaskData,
+        update_data: PizzeriaUpdateTaskData,
 ) -> PizzeriaTask:
-    data = update_task_data.model_dump(
+    data = update_data.model_dump(
         exclude_unset=True,
         exclude_none=True,
         exclude={"expected_version"}
     )
 
     try:
+        if update_data.assigned_to_id is not None:
+            pizzeria_member = member_repo.get_pizzeria_member(
+                session=session,
+                user_id=update_data.assigned_to_id,
+                pizzeria_id=pizzeria_id
+            )
+
+            if pizzeria_member is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Assigned user is not a member of the pizzeria",
+                )
+
         pizzeria_task = task_repo.update_task(
             session=session,
             task_id=task_id,
             pizzeria_id=pizzeria_id,
-            expected_version=update_task_data.expected_version,
+            expected_version=update_data.expected_version,
             data=data,
         )
 

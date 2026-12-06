@@ -58,7 +58,7 @@ class RequirePizzeriaRole:
             pizzeria_id=pizzeria_id,
         )
 
-        if member is None or member.role not in self.allowed_roles:
+        if member.role not in self.allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Insufficient permissions",

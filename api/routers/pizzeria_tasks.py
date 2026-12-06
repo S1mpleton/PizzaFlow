@@ -1,4 +1,4 @@
-from typing import Annotated, List
+from typing import Annotated
 
 from fastapi import Depends, APIRouter, Path, status, Query
 
@@ -7,8 +7,7 @@ from api.schemas.pizzeria_tasks import (
     PizzeriaCreateTaskRequest, PizzeriaTaskResponse, 
     PizzeriaTaskPageResponse, PizzeriaUpdateTaskRequest
 )
-from core.jwt.validate import ValidateToken
-from domain.task_stream import TaskStreamGetter, StreamTask
+from domain.pizzeria_task_stream import TaskStreamGetter, StreamTaskData
 from domain.pizzeria_tasks import PizzeriaCreateTaskData, PizzeriaUpdateTaskData, TaskStatus
 from domain.pizzeria_member import EmployeeRole
 from infrastructure.database.session import SessionDep
@@ -41,6 +40,29 @@ async def create_task(
             ), 
         pizzeria_id
         )
+
+    return PizzeriaTaskResponse.model_validate(pizzeria_task)
+
+
+@router.get(
+    "/get",
+    description="Get a specific pizzeria task"
+)
+async def get_task(
+        pizzeria_id: Annotated[int, Path(..., description="The ID of the pizzeria")],
+        task_id: Annotated[int, Query(..., description="The ID of the task")],
+        user_id: Annotated[
+            int, 
+            Depends(RequirePizzeriaRole(
+                allowed_roles={EmployeeRole.manager, EmployeeRole.kitchen_staff, EmployeeRole.courier}))
+            ],
+        session: SessionDep
+) -> PizzeriaTaskResponse:
+    pizzeria_task = tasks_service.get_task(
+        session=session,
+        task_id=task_id,
+        pizzeria_id=pizzeria_id
+    )
 
     return PizzeriaTaskResponse.model_validate(pizzeria_task)
 
@@ -110,21 +132,22 @@ async def get_tasks_by_cursor(
     description="Update a pizzeria task"
 )
 async def update_task(
-        task_id: Annotated[int, Path(..., description="The ID of the task")],
+        pizzeria_id: Annotated[int, Path(..., description="The ID of the pizzeria")],
+        task_id: Annotated[int, Query(..., description="The ID of the task")],
         update_task_data: PizzeriaUpdateTaskRequest,
         user_id: Annotated[
             int, 
             Depends(RequirePizzeriaRole(
-                allowed_roles={EmployeeRole.manager}))
+                allowed_roles={EmployeeRole.manager, EmployeeRole.kitchen_staff, EmployeeRole.courier}))
             ],
         session: SessionDep,
         task_stream: TaskStreamGetter,
 ) -> PizzeriaTaskResponse:
     task = tasks_service.update_task(
-        session,
-        task_id,
-        user_id,
-        PizzeriaUpdateTaskData(
+        session=session,
+        task_id=task_id,
+        pizzeria_id=pizzeria_id,
+        update_data=PizzeriaUpdateTaskData(
             **update_task_data.model_dump()
             )
     )
@@ -134,35 +157,12 @@ async def update_task(
     )
 
     await task_stream.publish_task_update(
-        StreamTask.model_validate(
+        StreamTaskData.model_validate(
             task, from_attributes=True
         )
     )
 
     return response
-
-
-@router.get(
-    "/get",
-    description="Get a specific pizzeria task"
-)
-async def get_task(
-        pizzeria_id: Annotated[int, Path(..., description="The ID of the pizzeria")],
-        task_id: Annotated[int, Query(..., description="The ID of the task")],
-        user_id: Annotated[
-            int, 
-            Depends(RequirePizzeriaRole(
-                allowed_roles={EmployeeRole.manager, EmployeeRole.kitchen_staff, EmployeeRole.courier}))
-            ],
-        session: SessionDep
-) -> PizzeriaTaskResponse:
-    pizzeria_task = tasks_service.get_task(
-        session=session,
-        task_id=task_id,
-        pizzeria_id=pizzeria_id
-    )
-
-    return PizzeriaTaskResponse.model_validate(pizzeria_task)
 
 
 @router.delete(

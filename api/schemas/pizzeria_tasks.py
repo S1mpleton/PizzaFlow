@@ -9,11 +9,13 @@ class PizzeriaCreateTaskRequest(BaseModel):
     title: str = Field(...)
     description: str = Field(...)
     status: TaskStatus = Field(default=TaskStatus.TODO)
+    assigned_to_id: int | None = None
 
 class PizzeriaUpdateTaskRequest(BaseModel):
     title: str | None = None
     description: str | None = None
     status: TaskStatus | None = None
+    assigned_to_id: int | None = None
     expected_version: int = Field(ge=1)
 
 class PizzeriaTaskResponse(BaseModel):
