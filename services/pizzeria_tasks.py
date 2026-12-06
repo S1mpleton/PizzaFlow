@@ -1,23 +1,21 @@
-from datetime import datetime, timezone
 from typing import List, Tuple, Optional
 
 from fastapi import HTTPException, status
 from sqlmodel import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from api.schemas.tasks import CreateTask, UpdateTask
-from domain.tasks import TaskStatus, decode_cursor, encode_cursor
-from infrastructure.database.models.task import Task
-from infrastructure.database.repositories import tasks as task_repo
+from domain.pizzeria_tasks import PizzeriaCreateTaskData, PizzeriaUpdateTaskData, TaskStatus, decode_cursor, encode_cursor
+from infrastructure.database.models.pizzeria_task import PizzeriaTask
+from infrastructure.database.repositories import pizzeria_tasks as task_repo
 
 
 
 def create_task(
         session: Session,
-        task_data: CreateTask,
+        task_data: PizzeriaCreateTaskData,
         pizzeria_id: int,
-) -> Task:
-    task = Task(
+) -> PizzeriaTask:
+    task = PizzeriaTask(
         pizzeria_id=pizzeria_id,
         **task_data.model_dump()
     )
@@ -32,7 +30,7 @@ def create_task(
 
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Task violates a database constraint",
+            detail="Pizzeria task violates a database constraint",
         )
 
     except SQLAlchemyError:
@@ -46,7 +44,7 @@ def get_task(
     session: Session,
     task_id: int,
     pizzeria_id: int,
-) -> Task:
+) -> PizzeriaTask:
 
     task = task_repo.get_task(
         session=session,
@@ -57,7 +55,7 @@ def get_task(
     if task is None:
         raise HTTPException(
             status_code=404,
-            detail="Task not found",
+            detail="Pizzeria task not found",
         )
 
     return task
@@ -68,7 +66,7 @@ def get_tasks(
         limit: int = 20,
         offset: int = 0,
         sample_status: TaskStatus | None = None,
-) -> List[Task]:
+) -> List[PizzeriaTask]:
     tasks = task_repo.get_tasks(
         session=session,
         pizzeria_id=pizzeria_id,
@@ -85,7 +83,7 @@ def get_tasks_by_cursor(
         limit: int = 20,
         cursor_task_data: str | None = None,
         task_status: TaskStatus | None = None,
-) -> Tuple[List[Task], Optional[str]]:
+) -> Tuple[List[PizzeriaTask], Optional[str]]:
     cursor_task = None if cursor_task_data is None else decode_cursor(cursor_task_data)
 
     tasks = task_repo.get_tasks_by_cursor(
@@ -114,29 +112,51 @@ def update_task(
         session: Session,
         task_id: int,
         pizzeria_id: int,
-        update_task_data: UpdateTask,
-) -> Task:
+        update_task_data: PizzeriaUpdateTaskData,
+) -> PizzeriaTask:
     data = update_task_data.model_dump(
         exclude_unset=True,
+        exclude_none=True,
         exclude={"expected_version"}
     )
 
-    is_update = task_repo.update_task(
-        session=session,
-        task_id=task_id,
-        pizzeria_id=pizzeria_id,
-        expected_version=update_task_data.expected_version,
-        data=data,
-    )
+    try:
+        pizzeria_task = task_repo.update_task(
+            session=session,
+            task_id=task_id,
+            pizzeria_id=pizzeria_id,
+            expected_version=update_task_data.expected_version,
+            data=data,
+        )
 
-    task = get_task(session, task_id, pizzeria_id)
+        if pizzeria_task is None:
+            existing = task_repo.get_task(
+                session=session,
+                task_id=task_id,
+                pizzeria_id=pizzeria_id,
+            )
 
-    if not is_update:
-        raise HTTPException(409, "Task version conflict")
+            session.rollback()
 
-    return task
+            if existing is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Pizzeria task not found",
+                )
 
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Pizzeria task version conflict",
+            )
 
+        session.commit()
+        session.refresh(pizzeria_task)
+
+        return pizzeria_task
+
+    except SQLAlchemyError:
+        session.rollback()
+        raise
 
 
 def delete_task(

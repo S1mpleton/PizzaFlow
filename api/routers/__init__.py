@@ -6,7 +6,8 @@ from .pizzerias import router as pizzerias_router
 from .tasks_stream import router as tasks_stream_router
 
 pizzerias_router.include_router(
-    pizzeria_tasks_router
+    pizzeria_tasks_router,
+    prefix="/{pizzeria_id}",
 )
 
 __all__ = (

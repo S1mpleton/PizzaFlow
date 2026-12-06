@@ -2,21 +2,21 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, ConfigDict
 
-from domain.tasks import TaskStatus
+from domain.pizzeria_tasks import TaskStatus
 
 
-class CreateTask(BaseModel):
+class PizzeriaCreateTaskRequest(BaseModel):
     title: str = Field(...)
     description: str = Field(...)
     status: TaskStatus = Field(default=TaskStatus.TODO)
 
-class UpdateTask(BaseModel):
+class PizzeriaUpdateTaskRequest(BaseModel):
     title: str | None = None
     description: str | None = None
     status: TaskStatus | None = None
     expected_version: int = Field(ge=1)
 
-class ResponseTask(BaseModel):
+class PizzeriaTaskResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int = Field(...) # Maybe use title - user_id unique
@@ -27,6 +27,6 @@ class ResponseTask(BaseModel):
     updated_at: datetime = Field(...)
     version: int = Field(...)
 
-class TaskPage(BaseModel):
-    tasks: list[ResponseTask]
+class PizzeriaTaskPageResponse(BaseModel):
+    tasks: list[PizzeriaTaskResponse]
     next_cursor: str | None = None

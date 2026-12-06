@@ -1,129 +1,188 @@
 from typing import Annotated, List
 
-from fastapi import Depends, APIRouter, status, Query
+from fastapi import Depends, APIRouter, Path, status, Query
 
-from api.schemas.tasks import ResponseTask, CreateTask, TaskPage, UpdateTask
+from api.dependencies.permissions import RequirePizzeriaRole
+from api.schemas.pizzeria_tasks import (
+    PizzeriaCreateTaskRequest, PizzeriaTaskResponse, 
+    PizzeriaTaskPageResponse, PizzeriaUpdateTaskRequest
+)
 from core.jwt.validate import ValidateToken
 from domain.task_stream import TaskStreamGetter, StreamTask
-from domain.tasks import TaskStatus
+from domain.pizzeria_tasks import PizzeriaCreateTaskData, PizzeriaUpdateTaskData, TaskStatus
+from domain.pizzeria_member import EmployeeRole
 from infrastructure.database.session import SessionDep
-from services import tasks as tasks_service
+from services import pizzeria_tasks as tasks_service
 
 
 router = APIRouter(
-    prefix="/{pizzeria_id}",
+    prefix="/tasks",
     tags=["Pizzeria tasks 📝"],
 )
 
 
 @router.post(
     "/create",
-    response_model=ResponseTask
 )
 async def create_task(
-        task_data: CreateTask,
-        user_id: Annotated[int, Depends(ValidateToken())],
+        pizzeria_id: Annotated[int, Path(..., description="The ID of the pizzeria")],
+        task_data: PizzeriaCreateTaskRequest,
+        user_id: Annotated[
+            int, 
+            Depends(RequirePizzeriaRole(
+                allowed_roles={EmployeeRole.manager}))
+            ],
         session: SessionDep
-):
-    return tasks_service.create_task(session, task_data, user_id)
+) -> PizzeriaTaskResponse:
+    pizzeria_task = tasks_service.create_task(
+        session, 
+        PizzeriaCreateTaskData(
+            **task_data.model_dump()
+            ), 
+        pizzeria_id
+        )
 
+    return PizzeriaTaskResponse.model_validate(pizzeria_task)
 
 
 @router.get(
-    "/page",
-    description="limit-offset pagination",
-    response_model=List[ResponseTask],
+    "/page/limit-offset",
+    description="limit-offset pagination"
 )
 async def get_tasks(
-        user_id: Annotated[int, Depends(ValidateToken())],
+        pizzeria_id: Annotated[int, Path(..., description="The ID of the pizzeria")],
+        user_id: Annotated[
+            int, 
+            Depends(RequirePizzeriaRole(
+                allowed_roles={EmployeeRole.manager, EmployeeRole.kitchen_staff, EmployeeRole.courier}))
+            ],
         session: SessionDep,
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
         offset: Annotated[int, Query(ge=0)] = 0,
         task_status: TaskStatus | None = None,
-):
-    return tasks_service.get_tasks(session, user_id, limit, offset, task_status)
+) -> list[PizzeriaTaskResponse]:
+    pizzeria_tasks = tasks_service.get_tasks(
+        session=session,
+        pizzeria_id=pizzeria_id,
+        limit=limit,
+        offset=offset,
+        sample_status=task_status
+    )
+
+    return [
+        PizzeriaTaskResponse.model_validate(task) for task in pizzeria_tasks
+    ]
 
 
 @router.get(
-    "/pageByCursor",
-    response_model=TaskPage,
-    description="pagination by cursor",
+    "/page/cursor",
+    description="cursor pagination",
 )
 async def get_tasks_by_cursor(
-        user_id: Annotated[int, Depends(ValidateToken())],
+        pizzeria_id: Annotated[int, Path(..., description="The ID of the pizzeria")],
+        user_id: Annotated[
+            int, 
+            Depends(RequirePizzeriaRole(
+                allowed_roles={EmployeeRole.manager, EmployeeRole.kitchen_staff, EmployeeRole.courier}))
+            ],
         session: SessionDep,
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
         cursor_task_data: str | None = None,
         task_status: TaskStatus | None = None,
-):
-
+) -> PizzeriaTaskPageResponse:
     tasks_list, cursor = tasks_service.get_tasks_by_cursor(
-        session,
-        user_id,
-        limit,
-        cursor_task_data,
-        task_status
+        session=session,
+        pizzeria_id=pizzeria_id,
+        limit=limit,
+        cursor_task_data=cursor_task_data,
+        task_status=task_status
     )
-    return TaskPage(
+    return PizzeriaTaskPageResponse(
         tasks=[
-            ResponseTask.model_validate(task)
-            for task in tasks_list
+            PizzeriaTaskResponse.model_validate(task, from_attributes=True) for task in tasks_list
         ],
         next_cursor=cursor
     )
 
+
 @router.put(
     "/update",
-    response_model=ResponseTask,
+    description="Update a pizzeria task"
 )
 async def update_task(
-        task_id: int,
-        update_task_data: UpdateTask,
-        user_id: Annotated[int, Depends(ValidateToken())],
+        task_id: Annotated[int, Path(..., description="The ID of the task")],
+        update_task_data: PizzeriaUpdateTaskRequest,
+        user_id: Annotated[
+            int, 
+            Depends(RequirePizzeriaRole(
+                allowed_roles={EmployeeRole.manager}))
+            ],
         session: SessionDep,
         task_stream: TaskStreamGetter,
-):
+) -> PizzeriaTaskResponse:
     task = tasks_service.update_task(
         session,
         task_id,
         user_id,
-        update_task_data
+        PizzeriaUpdateTaskData(
+            **update_task_data.model_dump()
+            )
     )
 
-    response = ResponseTask.model_validate(
+    response = PizzeriaTaskResponse.model_validate(
         task, from_attributes=True
     )
 
     await task_stream.publish_task_update(
         StreamTask.model_validate(
-            task,
-            from_attributes=True
+            task, from_attributes=True
         )
     )
 
     return response
 
+
 @router.get(
-    "get/{task_id}",
-    response_model=ResponseTask
+    "/get",
+    description="Get a specific pizzeria task"
 )
 async def get_task(
-        task_id: int,
-        user_id: Annotated[int, Depends(ValidateToken())],
+        pizzeria_id: Annotated[int, Path(..., description="The ID of the pizzeria")],
+        task_id: Annotated[int, Query(..., description="The ID of the task")],
+        user_id: Annotated[
+            int, 
+            Depends(RequirePizzeriaRole(
+                allowed_roles={EmployeeRole.manager, EmployeeRole.kitchen_staff, EmployeeRole.courier}))
+            ],
         session: SessionDep
-):
-    return tasks_service.get_task(session, task_id, user_id)
+) -> PizzeriaTaskResponse:
+    pizzeria_task = tasks_service.get_task(
+        session=session,
+        task_id=task_id,
+        pizzeria_id=pizzeria_id
+    )
+
+    return PizzeriaTaskResponse.model_validate(pizzeria_task)
 
 
 @router.delete(
-    "delete/{task_id}",
+    "/delete",
     status_code=status.HTTP_204_NO_CONTENT
 )
 async def delete_task(
-        task_id: int,
-        user_id: Annotated[int, Depends(ValidateToken())],
+        pizzeria_id: Annotated[int, Path(..., description="The ID of the pizzeria")],
+        task_id: Annotated[int, Query(..., description="The ID of the task")],
+        user_id: Annotated[
+            int, 
+            Depends(RequirePizzeriaRole(
+                allowed_roles={EmployeeRole.manager}))
+            ],
         session: SessionDep
 ) -> None:
-    tasks_service.delete_task(session, user_id, task_id)
+    tasks_service.delete_task(
+        session=session, 
+        pizzeria_id=pizzeria_id, 
+        task_id=task_id
+        )
 
 

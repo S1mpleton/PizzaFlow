@@ -4,14 +4,14 @@ from typing import List
 from sqlalchemy import update
 from sqlmodel import Session, select, or_, and_, asc, col
 
-from domain.tasks import TaskStatus, CursorTask
-from infrastructure.database.models.task import Task
+from domain.pizzeria_tasks import TaskStatus, CursorTask
+from infrastructure.database.models.pizzeria_task import PizzeriaTask
 
 
 def create_task(
         session: Session,
-        task: Task,
-) -> Task:
+        task: PizzeriaTask,
+) -> PizzeriaTask:
     session.add(task)
     session.flush()
 
@@ -21,11 +21,11 @@ def get_task(
         session: Session,
         task_id: int,
         pizzeria_id: int,
-) -> Task | None:
+) -> PizzeriaTask | None:
 
-    statement = select(Task).where(
-        col(Task.id) == task_id,
-        col(Task.pizzeria_id) == pizzeria_id,
+    statement = select(PizzeriaTask).where(
+        col(PizzeriaTask.id) == task_id,
+        col(PizzeriaTask.pizzeria_id) == pizzeria_id,
     )
 
     return session.exec(statement).first()
@@ -37,19 +37,19 @@ def get_tasks(
         limit: int = 20,
         offset: int = 0,
         sample_status: TaskStatus | None = None,
-) -> List[Task]:
-    statement = select(Task).where(
-        col(Task.pizzeria_id) == pizzeria_id
+) -> List[PizzeriaTask]:
+    statement = select(PizzeriaTask).where(
+        col(PizzeriaTask.pizzeria_id) == pizzeria_id
     )
 
     if sample_status is not None:
         statement = statement.where(
-            col(Task.status) == sample_status
+            col(PizzeriaTask.status) == sample_status
         )
 
     statement = (
         statement
-        .order_by(asc(Task.created_at), asc(Task.id))
+        .order_by(asc(PizzeriaTask.created_at), asc(PizzeriaTask.id))
         .offset(offset)
         .limit(limit)
     )
@@ -65,23 +65,23 @@ def get_tasks_by_cursor(
         limit: int = 20,
         cursor_task: CursorTask | None = None,
         task_status: TaskStatus | None = None,
-) -> List[Task]:
-    statement = select(Task).where(
-        col(Task.pizzeria_id) == pizzeria_id
+) -> List[PizzeriaTask]:
+    statement = select(PizzeriaTask).where(
+        col(PizzeriaTask.pizzeria_id) == pizzeria_id
     )
 
     if task_status is not None:
         statement = statement.where(
-            col(Task.status) == task_status
+            col(PizzeriaTask.status) == task_status
         )
 
     if cursor_task is not None:
         statement = statement.where(
             or_(
-                col(Task.created_at) > cursor_task.created_at,
+                col(PizzeriaTask.created_at) > cursor_task.created_at,
                 and_(
-                    col(Task.created_at) == cursor_task.created_at,
-                    col(Task.id) > cursor_task.id
+                    col(PizzeriaTask.created_at) == cursor_task.created_at,
+                    col(PizzeriaTask.id) > cursor_task.id
                 )
             )
         )
@@ -89,8 +89,8 @@ def get_tasks_by_cursor(
     statement = (
         statement
         .order_by(
-            asc(Task.created_at),
-            asc(Task.id)
+            asc(PizzeriaTask.created_at),
+            asc(PizzeriaTask.id)
         )
         .limit(limit + 1)
     )
@@ -99,42 +99,34 @@ def get_tasks_by_cursor(
 
     return list(tasks)
 
+
 def update_task(
         session: Session,
         task_id: int,
         pizzeria_id: int,
         expected_version: int,
         data: dict
-) -> bool:
+) -> PizzeriaTask | None:
     stmt = (
-        update(Task)
+        update(PizzeriaTask)
         .where(
-            col(Task.id) == task_id,
-            col(Task.pizzeria_id) == pizzeria_id,
-            col(Task.version) == expected_version,
+            col(PizzeriaTask.id) == task_id,
+            col(PizzeriaTask.pizzeria_id) == pizzeria_id,
+            col(PizzeriaTask.version) == expected_version,
         )
         .values(
             **data,
-            version=col(Task.version) + 1,
+            version=col(PizzeriaTask.version) + 1,
             updated_at=datetime.now(timezone.utc),
         )
-        .returning(Task)
+        .returning(PizzeriaTask)
     )
 
-    task = session.scalar(stmt)
-
-    if task is None:
-        session.rollback()
-        return False
-
-    session.commit()
-    return True
-
-
+    return session.scalar(stmt)
 
 
 def delete_task(
         session: Session,
-        task: Task,
+        task: PizzeriaTask,
 ) -> None:
     session.delete(task)

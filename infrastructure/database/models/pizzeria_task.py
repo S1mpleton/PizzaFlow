@@ -2,10 +2,10 @@ from datetime import datetime, timezone, date
 
 from sqlmodel import SQLModel, Field
 
-from domain.tasks import TaskStatus
+from domain.pizzeria_tasks import TaskStatus
 
 
-class Task(SQLModel, table=True):
+class PizzeriaTask(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     pizzeria_id: int = Field(foreign_key="pizzeria.id")

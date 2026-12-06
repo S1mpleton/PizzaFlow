@@ -4,7 +4,7 @@ from typing import AsyncIterator, Annotated
 from fastapi import Depends
 from pydantic import BaseModel, Field
 
-from domain.tasks import TaskStatus
+from domain.pizzeria_tasks import TaskStatus
 from infrastructure.redis.events import Events
 from infrastructure.redis.getter import RedisClientDep
 

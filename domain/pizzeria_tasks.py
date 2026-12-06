@@ -13,6 +13,18 @@ class TaskStatus(str, Enum):
     DOING = "doing"
     DONE = "done"
 
+
+class PizzeriaCreateTaskData(BaseModel):
+    title: str = Field(...)
+    description: str = Field(...)
+    status: TaskStatus = Field(default=TaskStatus.TODO)
+
+class PizzeriaUpdateTaskData(BaseModel):
+    title: str | None = Field(None)
+    description: str | None = Field(None)
+    status: TaskStatus | None = Field(None)
+    expected_version: int = Field(..., ge=1)
+
 class CursorTask(BaseModel):
     id: int = Field(...)
     created_at: datetime = Field(...)
