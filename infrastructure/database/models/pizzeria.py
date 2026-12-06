@@ -12,6 +12,6 @@ class Pizzeria(SQLModel, table=True):
     version: int = Field(default=1)
 
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    update_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 

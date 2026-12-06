@@ -11,8 +11,8 @@ from services import tasks as tasks_service
 
 
 router = APIRouter(
-    prefix="/tasks",
-    tags=["Tasks📝"],
+    prefix="/{pizzeria_id}",
+    tags=["Pizzeria tasks 📝"],
 )
 
 

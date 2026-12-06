@@ -1,13 +1,18 @@
 from .login import router as login_router
-from .tasks import router as tasks_router
+from .pizzeria_tasks import router as pizzeria_tasks_router
 from .users import router as users_router
 from .files import router as files_router
+from .pizzerias import router as pizzerias_router
 from .tasks_stream import router as tasks_stream_router
+
+pizzerias_router.include_router(
+    pizzeria_tasks_router
+)
 
 __all__ = (
     "login_router",
-    "tasks_router",
     "users_router",
     "files_router",
+    "pizzerias_router",
     "tasks_stream_router"
 )
