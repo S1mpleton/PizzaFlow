@@ -1,7 +1,6 @@
-
-from sqlmodel import Session
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlmodel import Session
 
 from domain.pizzeria_member import (
     CreatePizzeriaMemberData,
@@ -97,7 +96,7 @@ def update_pizzeria_member(
                 user_id=user_id,
                 pizzeria_id=pizzeria_id,
             )
-             
+
             session.rollback()
 
             if existing is None:

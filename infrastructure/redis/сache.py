@@ -5,12 +5,7 @@ class RedisCache:
     def __init__(self, client: Redis):
         self.client = client
 
-    async def set(
-        self,
-        key: str,
-        value: str,
-        ttl: int = 300
-    ) -> None:
+    async def set(self, key: str, value: str, ttl: int = 300) -> None:
         await self.client.set(key, value, ex=ttl)
 
     async def get(self, key: str) -> str | bytes | None:

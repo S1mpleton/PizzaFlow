@@ -4,9 +4,44 @@ from sqlmodel import Session
 
 from api.schemas.users import CreateUser
 from core.security.password import hash_password
+from domain.users import UserRole
 from infrastructure.database.models.user import User
-
 from infrastructure.database.repositories import users as user_repo
+
+
+def create_admin(
+    session: Session,
+    email: str,
+    nickname: str,
+    password: str,
+) -> User:
+
+    existing_user = user_repo.get_user_by_email(
+        session=session,
+        email=email,
+    )
+
+    if existing_user is not None:
+        raise ValueError("User already exists")
+
+    user = User(
+        email=email,
+        nickname=nickname,
+        password_hash=hash_password(password),
+        role=UserRole.admin,
+    )
+
+    try:
+        user_repo.create_user(session, user)
+        session.commit()
+        session.refresh(user)
+
+    except SQLAlchemyError:
+        session.rollback()
+        raise
+
+    return user
+
 
 def create_user(
     session: Session,
@@ -38,6 +73,7 @@ def create_user(
 
     return user
 
+
 def get_user(
     session: Session,
     user_id: int,
@@ -52,9 +88,10 @@ def get_user(
 
     return user
 
+
 def delete_user(
-        session: Session,
-        user_id: int,
+    session: Session,
+    user_id: int,
 ) -> None:
     try:
         user = user_repo.get_user(session, user_id)
@@ -71,7 +108,3 @@ def delete_user(
     except SQLAlchemyError:
         session.rollback()
         raise
-
-
-
-

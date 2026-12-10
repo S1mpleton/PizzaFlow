@@ -1,16 +1,14 @@
 from contextlib import asynccontextmanager
 
+import redis.asyncio as redis
 import uvicorn
 from fastapi import FastAPI
-
-import redis.asyncio as redis
-from infrastructure.redis.config import settings as redis_settings
+from fastapi.middleware.cors import CORSMiddleware
 
 from api import router_api
 from infrastructure.database.config import create_db_and_tables
+from infrastructure.redis.config import settings as redis_settings
 from infrastructure.storage.s3 import S3Storage
-
-from fastapi.middleware.cors import CORSMiddleware
 
 
 @asynccontextmanager
@@ -20,8 +18,7 @@ async def lifespan(lifespan_app: FastAPI):
     lifespan_app.state.s3_storage = S3Storage()
 
     lifespan_app.state.redis_client = redis.from_url(
-        url=redis_settings.redis_url,
-        decode_responses=True
+        url=redis_settings.redis_url, decode_responses=True
     )
 
     try:
@@ -50,8 +47,7 @@ app.add_middleware(
 )
 
 
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     uvicorn.run(
         "main:app",
         host="127.0.0.1",

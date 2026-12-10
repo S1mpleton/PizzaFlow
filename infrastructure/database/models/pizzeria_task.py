@@ -1,6 +1,6 @@
-from datetime import datetime, timezone, date
+from datetime import UTC, date, datetime
 
-from sqlmodel import SQLModel, Field
+from sqlmodel import Field, SQLModel
 
 from domain.pizzeria_tasks import TaskStatus
 
@@ -9,10 +9,7 @@ class PizzeriaTask(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     pizzeria_id: int = Field(foreign_key="pizzeria.id")
-    assigned_to_id: int | None = Field(
-        default=None,
-        foreign_key="user.id"
-    )
+    assigned_to_id: int | None = Field(default=None, foreign_key="user.id")
 
     title: str = Field(index=True)
     description: str = Field(default="")
@@ -22,9 +19,5 @@ class PizzeriaTask(SQLModel, table=True):
     start_date: date | None = None
     end_date: date | None = None
 
-    created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
-    updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

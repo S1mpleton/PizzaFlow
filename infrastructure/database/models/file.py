@@ -1,12 +1,11 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlmodel import SQLModel, Field
+from sqlmodel import Field, SQLModel
 
 from domain.files import FileStatus
 
 
 class File(SQLModel, table=True):
-
     id: int | None = Field(default=None, primary_key=True)
 
     owner_id: int = Field(foreign_key="user.id", index=True, nullable=False)
@@ -18,8 +17,7 @@ class File(SQLModel, table=True):
 
     status: FileStatus = Field(default=FileStatus.PENDING)
 
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     uploaded_at: datetime | None = Field(default=None)
-

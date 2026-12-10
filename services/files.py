@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
+from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import HTTPException, status
-from botocore.exceptions import ClientError, BotoCoreError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
@@ -15,11 +15,11 @@ from infrastructure.storage.s3 import S3Storage
 
 
 def registry_file_upload(
-        session: Session,
-        owner_id: int,
-        file_name: str,
-        content_type: str,
-        size: int,
+    session: Session,
+    owner_id: int,
+    file_name: str,
+    content_type: str,
+    size: int,
 ) -> File:
     file = File(
         owner_id=owner_id,
@@ -27,7 +27,7 @@ def registry_file_upload(
         status=FileStatus.PENDING,
         content_type=content_type,
         object_key=f"{owner_id}/{uuid4().hex}",
-        size=size
+        size=size,
     )
 
     try:
@@ -43,47 +43,46 @@ def registry_file_upload(
 
 
 def upload_file(
-        session: Session,
-        storage: S3Storage,
-        owner_id: int,
-        file_name: str,
-        content_type: str,
-        size: int,
+    session: Session,
+    storage: S3Storage,
+    owner_id: int,
+    file_name: str,
+    content_type: str,
+    size: int,
 ) -> tuple[File, str]:
     file = registry_file_upload(
         session=session,
         owner_id=owner_id,
         file_name=file_name,
         content_type=content_type,
-        size=size
+        size=size,
     )
 
     upload_url = storage.generate_upload_url(
-        object_key=file.object_key,
-        content_type=file.content_type
+        object_key=file.object_key, content_type=file.content_type
     )
 
     return file, upload_url
 
+
 def init_upload_multipart_file(
-        session: Session,
-        storage: S3Storage,
-        owner_id: int,
-        file_name: str,
-        content_type: str,
-        size: int,
+    session: Session,
+    storage: S3Storage,
+    owner_id: int,
+    file_name: str,
+    content_type: str,
+    size: int,
 ) -> tuple[File, UploadSession]:
     file = registry_file_upload(
         session=session,
         owner_id=owner_id,
         file_name=file_name,
         content_type=content_type,
-        size=size
+        size=size,
     )
 
     upload_id = storage.initiate_multipart(
-        object_key=file.object_key,
-        content_type=file.content_type
+        object_key=file.object_key, content_type=file.content_type
     )
 
     try:
@@ -93,7 +92,7 @@ def init_upload_multipart_file(
 
         upload_session = upload_sessions_repo.create_upload_session(
             session=session,
-            file_id=file_id, 
+            file_id=file_id,
             upload_id=upload_id,
         )
         session.commit()
@@ -151,7 +150,7 @@ def upload_part_file(
             detail="Invalid part number",
         )
 
-    if upload_session.expires_at < datetime.now(timezone.utc):
+    if upload_session.expires_at < datetime.now(UTC):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Active multipart upload expired",
@@ -165,17 +164,12 @@ def upload_part_file(
 
 
 def complete_single_upload_file(
-        session: Session,
-        storage: S3Storage,
-        owner_id: int,
-        file_id: int,
-
+    session: Session,
+    storage: S3Storage,
+    owner_id: int,
+    file_id: int,
 ) -> File:
-    file = file_repo.get_file(
-        session=session,
-        file_id=file_id,
-        owner_id=owner_id
-    )
+    file = file_repo.get_file(session=session, file_id=file_id, owner_id=owner_id)
 
     if file is None:
         raise HTTPException(
@@ -193,9 +187,7 @@ def complete_single_upload_file(
 
     # Is file exist?
     try:
-        object_info = storage.get_object_info(
-            file.object_key
-        )
+        object_info = storage.get_object_info(file.object_key)
 
     except ClientError as e:
         error_code = e.response.get("Error", {}).get("Code")
@@ -262,6 +254,7 @@ def complete_single_upload_file(
 
     return file
 
+
 def complete_multipart_upload_file(
     session: Session,
     storage: S3Storage,
@@ -287,29 +280,20 @@ def complete_multipart_upload_file(
         )
 
     # Maybe multipart upload already finished
-    if (
-        file.status == FileStatus.READY
-        and upload.status == UploadStatus.COMPLETED
-    ):
+    if file.status == FileStatus.READY and upload.status == UploadStatus.COMPLETED:
         return file
 
     # User is blunt
     if upload.status == UploadStatus.COMPLETING:
-
         if verify_completed_object(storage, file):
-            return mark_multipart_completed(
-                session, file, upload
-            )
+            return mark_multipart_completed(session, file, upload)
 
         raise HTTPException(
             status_code=409,
             detail="Upload completion is in progress",
         )
 
-    if (
-        file.status != FileStatus.PENDING
-        or upload.status != UploadStatus.IN_PROGRESS
-    ):
+    if file.status != FileStatus.PENDING or upload.status != UploadStatus.IN_PROGRESS:
         raise HTTPException(
             status_code=409,
             detail="Multipart upload cannot be completed",
@@ -375,16 +359,9 @@ def complete_multipart_upload_file(
         upload=upload,
     )
 
-def get_file(
-        session: Session,
-        owner_id: int,
-        file_id: int
-) -> File:
-    file = file_repo.get_file(
-        session=session,
-        file_id=file_id,
-        owner_id=owner_id
-    )
+
+def get_file(session: Session, owner_id: int, file_id: int) -> File:
+    file = file_repo.get_file(session=session, file_id=file_id, owner_id=owner_id)
 
     if file is None:
         raise HTTPException(
@@ -395,16 +372,8 @@ def get_file(
     return file
 
 
-def get_ready_file(
-        session: Session,
-        owner_id: int,
-        file_id: int
-) -> File:
-    file = get_file(
-        session=session,
-        owner_id=owner_id,
-        file_id=file_id
-    )
+def get_ready_file(session: Session, owner_id: int, file_id: int) -> File:
+    file = get_file(session=session, owner_id=owner_id, file_id=file_id)
 
     if file.status != FileStatus.READY:
         raise HTTPException(
@@ -416,20 +385,14 @@ def get_ready_file(
 
 
 def get_download_url_file(
-        session: Session,
-        storage: S3Storage,
-        owner_id: int,
-        file_id: int
+    session: Session, storage: S3Storage, owner_id: int, file_id: int
 ) -> str:
-    file = get_ready_file(
-        session=session,
-        owner_id=owner_id,
-        file_id=file_id
-    )
+    file = get_ready_file(session=session, owner_id=owner_id, file_id=file_id)
 
     return storage.generate_download_url(
         object_key=file.object_key,
     )
+
 
 def mark_multipart_completed(
     session: Session,
@@ -437,7 +400,7 @@ def mark_multipart_completed(
     upload: UploadSession,
 ) -> File:
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     file.status = FileStatus.READY
     file.uploaded_at = now
@@ -472,5 +435,3 @@ def verify_completed_object(
         info["ContentLength"] == file.size
         and info.get("ContentType") == file.content_type
     )
-
-

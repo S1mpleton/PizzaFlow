@@ -1,17 +1,17 @@
 from fastapi import HTTPException, status
-from sqlmodel import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlmodel import Session
 
 from domain.pizzerias import CreatePizzeriaData, UpdatePizzeriaData
-from infrastructure.database.repositories import pizzerias as pizzeria_repo
 from infrastructure.database.models.pizzeria import Pizzeria
+from infrastructure.database.repositories import pizzerias as pizzeria_repo
 
 
 def create_pizzeria(
-        session: Session,
-        create_pizzeria_data: CreatePizzeriaData,
+    session: Session,
+    create_pizzeria_data: CreatePizzeriaData,
 ) -> Pizzeria:
-    
+
     try:
         pizzeria = pizzeria_repo.create_pizzeria(
             session=session,
@@ -92,8 +92,8 @@ def update_pizzeria(
 
 
 def get_pizzeria(
-        session: Session,
-        pizzeria_id: int,
+    session: Session,
+    pizzeria_id: int,
 ) -> Pizzeria:
     try:
         pizzeria = pizzeria_repo.get_pizzeria(
@@ -115,7 +115,7 @@ def get_pizzeria(
 
 
 def get_all_pizzerias(
-        session: Session,
+    session: Session,
 ) -> list[Pizzeria]:
     try:
         pizzerias = pizzeria_repo.get_all_pizzerias(
@@ -150,10 +150,3 @@ def delete_pizzeria(
     except SQLAlchemyError:
         session.rollback()
         raise
-
-
-
-
-    
-    
-    

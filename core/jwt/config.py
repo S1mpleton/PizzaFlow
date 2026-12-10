@@ -1,6 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
 TOKEN_TYPE_FIELD = "type"
 
 ACCESS_TOKEN_TYPE = "access"
@@ -20,5 +19,3 @@ class JWTSettings(BaseSettings):
 
 
 jwt_settings = JWTSettings()
-
-

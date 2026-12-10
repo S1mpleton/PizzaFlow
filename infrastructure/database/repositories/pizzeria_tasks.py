@@ -125,6 +125,33 @@ def update_task(
     return session.scalar(stmt)
 
 
+def update_actor_task_status(
+        session: Session,
+        task_id: int,
+        pizzeria_id: int,
+        expected_version: int,
+        actor_id: int,
+        new_status: TaskStatus
+) -> PizzeriaTask | None:
+    stmt = (
+        update(PizzeriaTask)
+        .where(
+            col(PizzeriaTask.id) == task_id,
+            col(PizzeriaTask.pizzeria_id) == pizzeria_id,
+            col(PizzeriaTask.version) == expected_version,
+            col(PizzeriaTask.assigned_to_id) == actor_id,
+        )
+        .values(
+            status=new_status,
+            version=col(PizzeriaTask.version) + 1,
+            updated_at=datetime.now(timezone.utc),
+        )
+        .returning(PizzeriaTask)
+    )
+
+    return session.scalar(stmt)
+
+
 def delete_task(
         session: Session,
         task: PizzeriaTask,

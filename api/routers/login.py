@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Form, APIRouter, HTTPException, status
+from fastapi import APIRouter, Form, HTTPException, status
 from pydantic import SecretStr
 
 from api.schemas.users import TokenData
@@ -8,30 +8,24 @@ from core.jwt.getter import get_access_token
 from infrastructure.database.session import SessionDep
 from services.auth import AuthService
 
-
 router = APIRouter(
     prefix="/login",
     tags=["Auth🔐"],
 )
 
 
-@router.post(
-    "",
-    response_model=TokenData
-)
+@router.post("", response_model=TokenData)
 async def login(
-        username: Annotated[str, Form()],
-        password: Annotated[SecretStr, Form()],
-        session: SessionDep
+    username: Annotated[str, Form()],
+    password: Annotated[SecretStr, Form()],
+    session: SessionDep,
 ):
 
     user = AuthService.authenticate_user(
-        email=username,
-        password=password.get_secret_value(),
-        session=session
+        email=username, password=password.get_secret_value(), session=session
     )
 
-    if not user.id:
+    if user.id is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",

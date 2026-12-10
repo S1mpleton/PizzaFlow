@@ -1,4 +1,4 @@
-from sqlmodel import SQLModel, Field, UniqueConstraint
+from sqlmodel import Field, SQLModel, UniqueConstraint
 
 from domain.pizzeria_member import EmployeeRole
 
@@ -11,7 +11,7 @@ class PizzeriaMember(SQLModel, table=True):
             name="uq_pizzeria_member",
         ),
     )
-        
+
     id: int | None = Field(default=None, primary_key=True)
 
     user_id: int = Field(foreign_key="user.id")

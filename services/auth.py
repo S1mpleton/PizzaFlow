@@ -3,18 +3,12 @@ from sqlmodel import Session
 
 from core.security.password import verify_password
 from infrastructure.database.models.user import User
-
 from infrastructure.database.repositories import users as users_repo
 
 
 class AuthService:
-
     @staticmethod
-    def authenticate_user(
-        email: str,
-        password: str,
-        session: Session
-    ) -> User:
+    def authenticate_user(email: str, password: str, session: Session) -> User:
 
         user = users_repo.get_user_by_email(session, email)
 

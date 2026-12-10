@@ -2,6 +2,7 @@ from enum import Enum
 
 EXPIRE_UPLOAD_SESSION_HOURS = 12
 
+
 class FileStatus(str, Enum):
     PENDING = "pending"
     READY = "ready"
@@ -35,7 +36,6 @@ def validate_multipart_parts(
         return False
 
     for index, part in enumerate(parts, start=1):
-
         if part["PartNumber"] != index:
             return False
 
