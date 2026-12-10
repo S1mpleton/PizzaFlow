@@ -17,7 +17,7 @@ class Events:
             await pubsub.subscribe(channel_key)
 
             async for message in pubsub.listen():
-                yield {**message, "data": json.loads(str(message["data"]))}
+                yield message
 
     async def publish(self, channel_key: str, data: dict) -> None:
         await self.client.publish(channel_key, json.dumps(data))

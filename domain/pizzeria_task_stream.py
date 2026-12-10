@@ -47,7 +47,10 @@ class TaskStream:
         async for message in self.event_manager.subscribe(
             f"pizzeria:{pizzeria_id}:tasks"
         ):
-            yield EventData[StreamTaskData].model_validate(message)
+            if message["type"] != "message":
+                continue
+
+            yield EventData[StreamTaskData].model_validate_json(message["data"])
 
 
 def get_task_stream(client: RedisClientDep) -> TaskStream:

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PizzaFlow — Kitchen Display</title>
+<style>
+:root {color-scheme:dark; --bg:#101317; --panel:#191e25; --border:#303844; --muted:#9ba8b7; --text:#f4f6fa; --todo:#aab8ca; --doing:#ffc06a; --done:#6cdda5;}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh} button,input{font:inherit} button{cursor:pointer} header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 32px;border-bottom:1px solid var(--border)} .brand{display:flex;align-items:center;gap:14px}.logo{background:#ffbf69;color:#17191c;width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:26px}.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700} h1{font-size:25px;line-height:1.15;margin:3px 0 0}.time{font-variant-numeric:tabular-nums;font-size:32px;font-weight:650;line-height:1;text-align:right}.date{font-size:12px;color:var(--muted);text-align:right;margin-top:6px}.controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:18px 32px;border-bottom:1px solid var(--border);background:#14181e}.controls label{display:grid;gap:5px;font-size:12px;color:var(--muted)}input{border:1px solid var(--border);border-radius:8px;background:#1e242c;color:var(--text);padding:9px 11px;min-width:0}#api{width:245px}#pizzeria{width:90px}button{border:1px solid var(--border);border-radius:8px;padding:9px 14px;background:#252d37;color:var(--text);font-weight:600}button.primary{background:#ffbf69;color:#181b20;border-color:#ffbf69}button:hover{filter:brightness(1.13)}button:focus-visible,input:focus-visible{outline:2px solid #ffbf69;outline-offset:3px}.status{display:flex;align-items:center;gap:8px;margin-left:auto;align-self:center;font-size:13px;color:var(--muted)}.dot{width:9px;height:9px;border-radius:50%;background:#aab8ca;flex:none}.status[data-state=live] .dot{background:var(--done);box-shadow:0 0 12px #6cdda566}.status[data-state=waiting] .dot,.status[data-state=demo] .dot{background:var(--doing)}.status[data-state=error] .dot{background:#ff8080}.main{padding:24px 32px}.summary{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap}.summary h2{margin:0;font-size:21px}.summary small{color:var(--muted)}.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.lane{background:var(--panel);border:1px solid var(--border);border-radius:14px;min-height:65vh;overflow:hidden;--accent:var(--todo)}.lane[data-status=doing]{--accent:var(--doing)}.lane[data-status=done]{--accent:var(--done)}.lane-head{padding:18px 17px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;border-top:4px solid var(--accent)}.lane-head h3{margin:0;font-size:19px;color:var(--accent)}.count{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;background:#101317;border:1px solid var(--border);border-radius:8px;min-width:38px;text-align:center;padding:2px 8px}.cards{padding:13px;display:grid;gap:12px;align-content:start}.task{border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:16px;background:#222933;overflow-wrap:anywhere}.meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}.task h4{font-size:20px;line-height:1.25;margin:12px 0 8px}.task p{margin:0 0 14px;color:#c5cfda;white-space:pre-wrap}.task footer{font-size:12px;color:var(--muted);border-top:1px solid var(--border);padding-top:10px}.empty{color:var(--muted);text-align:center;font-size:14px;padding:28px 8px;border:1px dashed var(--border);border-radius:9px}.note{font-size:13px;color:var(--muted);margin:16px 0 0;overflow-wrap:anywhere}.warn{color:var(--doing)}@media(max-width:850px){header,.controls,.main{padding:16px}.board{grid-template-columns:1fr}.lane{min-height:0}.status{margin-left:0}.time{font-size:25px}}@media(min-width:1600px){body{font-size:20px}.task h4{font-size:26px}.lane-head h3{font-size:23px}.main{padding:32px 42px}.cards{padding:18px}.task{padding:22px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo" aria-hidden="true">🍕</div><div><div class="eyebrow">PizzaFlow / Kitchen Display</div><h1>Задачи кухни</h1></div></div><div><div class="time" id="clock">--:--</div><div class="date" id="date"></div></div></header>
+<div class="controls">
+<label>Адрес API<input id="api" type="url" value="http://127.0.0.1:8000" spellcheck="false"></label>
+<label>ID пиццерии<input id="pizzeria" type="number" min="1" step="1" value="1"></label>
+<button class="primary" id="connect">Подключить</button><button id="demo">Демо</button><button id="fullscreen">На весь экран</button>
+<div class="status" id="connection" data-state="waiting" role="status"><span class="dot"></span><span id="connectionText">Подключение…</span></div>
+</div>
+<main class="main"><div class="summary"><h2 id="boardTitle">Пиццерия №1</h2><small id="updated">Ожидание данных</small></div>
+<div class="board" id="board">
+<section class="lane" data-status="todo"><div class="lane-head"><h3>К выполнению</h3><span class="count" id="count-todo">0</span></div><div class="cards" id="todo"></div></section>
+<section class="lane" data-status="doing"><div class="lane-head"><h3>В работе</h3><span class="count" id="count-doing">0</span></div><div class="cards" id="doing"></div></section>
+<section class="lane" data-status="done"><div class="lane-head"><h3>Выполнено</h3><span class="count" id="count-done">0</span></div><div class="cards" id="done"></div></section>
+</div><p class="note" id="note" role="status"></p></main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const statuses = ['todo', 'doing', 'done'];
+const tasks = new Map();
+const versions = new Map();
+let source = null;
+let activePizzeria = 1;
+let snapshotReceived = false;
+let mode = 'live';
+
+function setStatus(state, text) {
+    $('connection').dataset.state = state;
+    $('connectionText').textContent = text;
+}
+function showNote(text, warning = false) {
+    $('note').textContent = text;
+    $('note').classList.toggle('warn', warning);
+}
+function tick() {
+    const now = new Date();
+    $('clock').textContent = now.toLocaleTimeString('ru-RU');
+    $('date').textContent = now.toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+}
+function formatTime(value) {
+    const d = new Date(value);
+    return value && Number.isFinite(d.getTime()) ? d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : '—';
+}
+function makeElement(tag, className, value) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (value !== undefined) el.textContent = value;
+    return el;
+}
+function render() {
+    for (const status of statuses) {
+        const list = [...tasks.values()].filter(task => task.status === status).sort((a,b) => a.id - b.id);
+        const lane = $(status);
+        $('count-' + status).textContent = list.length;
+        lane.replaceChildren();
+        if (!list.length) lane.append(makeElement('div','empty',snapshotReceived ? 'Нет задач' : 'Ожидание данных…'));
+        for (const task of list) {
+            const card = makeElement('article','task');
+            const meta = makeElement('div','meta');
+            meta.append(makeElement('span','',`ЗАДАЧА #${task.id}`),makeElement('span','',`v${task.version ?? '—'}`));
+            card.append(meta,makeElement('h4','',task.title || 'Без названия'),makeElement('p','',task.description || 'Без описания'),makeElement('footer','',`Обновлено: ${formatTime(task.updated_at)}`));
+            lane.append(card);
+        }
+    }
+}
+function stamp() {
+    $('updated').textContent = `Всего задач: ${tasks.size} · обновление ${new Date().toLocaleTimeString('ru-RU')}`;
+}
+function upsert(raw) {
+    if (!raw || typeof raw !== 'object' || raw.id == null) return;
+    if (raw.pizzeria_id != null && Number(raw.pizzeria_id) !== activePizzeria) return;
+    const id = Number(raw.id);
+    const status = String(raw.status ?? '').toLowerCase();
+    const version = Number(raw.version ?? 0);
+    if (!Number.isSafeInteger(id) || id < 1 || !statuses.includes(status)) return;
+    if (versions.has(id) && version <= versions.get(id)) return;
+    tasks.set(id, {...raw, id, status});
+    versions.set(id, version);
+}
+function applyEvent(type, payload) {
+    // Snapshot currently arrives as an array; also accept an envelope with data.
+    if (type === 'task.snapshot') {
+        const list = Array.isArray(payload) ? payload : payload?.data;
+        if (!Array.isArray(list)) throw new Error('Ожидался массив задач в snapshot');
+        tasks.clear(); versions.clear();
+        for (const task of list) upsert(task);
+        snapshotReceived = true;
+        if (mode === 'live') setStatus('live','Подключено');
+    } else {
+        // EventData[StreamTaskData] has its business payload in data.
+        const actualType = payload?.event_type ?? type;
+        const task = payload?.data ?? payload;
+        if (!snapshotReceived) return;
+        if (actualType === 'task.deleted') {
+            const id = Number(task?.id ?? task?.task_id);
+            if (!Number.isSafeInteger(id) || id < 1) return;
+            const version = Number(task?.version ?? versions.get(id) ?? 0);
+            if (task?.pizzeria_id != null && Number(task.pizzeria_id) !== activePizzeria) return;
+            if (versions.has(id) && version < versions.get(id)) return;
+            tasks.delete(id);
+            versions.set(id, version);
+        } else if (actualType === 'task.created' || actualType === 'task.updated') {
+            upsert(task);
+        }
+    }
+    render(); stamp();
+}
+function closeSource() {
+    if (source) source.close();
+    source = null;
+}
+function resetBoard() {
+    tasks.clear(); versions.clear(); snapshotReceived = false;
+    $('updated').textContent = 'Ожидание данных'; render();
+}
+function connect() {
+    const id = Number($('pizzeria').value);
+    let url;
+    try {
+        if (!Number.isSafeInteger(id) || id < 1) throw new Error('Введите положительный ID пиццерии');
+        url = new URL($('api').value.trim().replace(/\/+$/, '') + `/api/pizzerias/${id}/tasks/stream`);
+        if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Используйте http:// или https://');
+    } catch (error) { showNote(error.message, true); return; }
+    closeSource(); mode = 'live'; activePizzeria = id;
+    resetBoard(); $('boardTitle').textContent = `Пиццерия №${id}`;
+    setStatus('waiting','Подключение…'); showNote(`SSE: ${url.href}`);
+    const stream = new EventSource(url.href);
+    source = stream;
+    stream.onopen = () => {
+        if (source !== stream) return;
+        setStatus('waiting','Ожидание snapshot…');
+        showNote(`SSE: ${url.href}`);
+    };
+    stream.onerror = () => {
+        if (source !== stream) return;
+        snapshotReceived = false; // Keep existing cards visible, but mark them stale.
+        setStatus('error', stream.readyState === EventSource.CLOSED ? 'Соединение закрыто' : 'Переподключение…');
+        showNote('Связь с сервером потеряна. Данные могут быть устаревшими. Проверьте API, Redis и CORS.',true);
+    };
+    for (const type of ['task.snapshot','task.created','task.updated','task.deleted']) {
+        stream.addEventListener(type, event => {
+            if (source !== stream) return;
+            try {
+                applyEvent(type, JSON.parse(event.data));
+                showNote(`SSE: ${url.href}`);
+            } catch (error) { showNote(`Ошибка обработки события: ${error.message}`,true); }
+        });
+    }
+}
+function demo() {
+    closeSource(); mode = 'demo'; activePizzeria = 1; resetBoard();
+    $('boardTitle').textContent = 'Пиццерия №1 · демонстрация';
+    setStatus('demo','Демо · без сервера');
+    const now = new Date().toISOString();
+    const rows = [
+        [101,'Подготовить тесто','Подготовить 12 порций для вечерней смены.','todo'],
+        [102,'Нарезать овощи','Томаты, перец, красный лук.','todo'],
+        [103,'Проверить остатки','Сверить количество моцареллы на складе.','todo'],
+        [104,'Приготовить соус','Подготовить томатный соус.','doing'],
+        [105,'Собрать заказ','Пепперони 30 см и Маргарита 25 см.','doing'],
+        [106,'Разогреть печь','Проверить готовность оборудования.','done'],
+        [107,'Подготовить рабочее место','Провести уборку перед сменой.','done']
+    ];
+    applyEvent('task.snapshot',rows.map(([id,title,description,status])=>({id,title,description,status,pizzeria_id:1,version:1,updated_at:now})));
+    showNote('Демонстрационные задачи. Для получения реальных данных нажмите «Подключить».');
+}
+$('connect').addEventListener('click',connect);
+$('demo').addEventListener('click',demo);
+$('fullscreen').addEventListener('click',async()=>{
+    try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }
+    catch { showNote('Полноэкранный режим недоступен. Используйте F11.',true); }
+});
+document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Выйти из полноэкранного':'На весь экран';});
+window.addEventListener('pagehide', closeSource);
+tick(); setInterval(tick,1000);
+connect();
+</script>
+</body>
+</html>

@@ -19,6 +19,6 @@ router_api.include_router(
     prefix="/pizzerias/{pizzeria_id}",
 )
 
-router_api.include_router(pizzeria_member_router, prefix="pizzerias/{pizzeria_id}")
+router_api.include_router(pizzeria_member_router, prefix="/pizzerias/{pizzeria_id}")
 
 __all__ = ("router_api",)
