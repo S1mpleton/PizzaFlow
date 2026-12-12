@@ -3,7 +3,7 @@ from inspect import signature
 
 from pydantic import TypeAdapter
 
-from infrastructure.redis.сache import RedisCache
+from infrastructure.redis.cache import RedisCache
 
 
 def cached(key_builder, response_type):
