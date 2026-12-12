@@ -1,4 +1,4 @@
-from sqlmodel import Session, select, desc
+from sqlmodel import Session, desc, select
 
 from infrastructure.database.models.file import File
 
@@ -48,4 +48,3 @@ def delete_file(
     file: File,
 ) -> None:
     session.delete(file)
-

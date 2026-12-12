@@ -1,24 +1,24 @@
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import update
-from sqlmodel import Session, select, desc, col
+from sqlmodel import Session, col, desc, select
 
-from domain.files import UploadStatus, EXPIRE_UPLOAD_SESSION_HOURS
+from domain.files import EXPIRE_UPLOAD_SESSION_HOURS, UploadStatus
 from infrastructure.database.models.upload_session import UploadSession
 
 
 def create_upload_session(
-        session: Session,
-        file_id: int,
-        upload_id: str,
+    session: Session,
+    file_id: int,
+    upload_id: str,
 ) -> UploadSession:
 
-    datetime_now = datetime.now(timezone.utc)
+    datetime_now = datetime.now(UTC)
 
     upload_session = UploadSession(
         file_id=file_id,
         upload_id=upload_id,
-        expires_at = datetime_now + timedelta(hours=EXPIRE_UPLOAD_SESSION_HOURS)
+        expires_at=datetime_now + timedelta(hours=EXPIRE_UPLOAD_SESSION_HOURS),
     )
 
     session.add(upload_session)
@@ -46,14 +46,13 @@ def get_active_upload_session(
 
     return session.exec(statement).first()
 
+
 def get_by_file_id(
     session: Session,
     file_id: int,
 ) -> UploadSession | None:
 
-    statement = select(UploadSession).where(
-        UploadSession.file_id == file_id
-    )
+    statement = select(UploadSession).where(UploadSession.file_id == file_id)
 
     return session.exec(statement).first()
 
