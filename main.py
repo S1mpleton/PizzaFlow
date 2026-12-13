@@ -23,7 +23,6 @@ async def lifespan(lifespan_app: FastAPI):
 
     try:
         await lifespan_app.state.redis_client.ping()
-
         yield
 
     finally:

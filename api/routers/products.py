@@ -20,7 +20,7 @@ router = APIRouter(
 
 
 @router.post(
-    "",
+    "/create",
     status_code=status.HTTP_201_CREATED,
 )
 async def create_product(
@@ -39,7 +39,7 @@ async def create_product(
     return ProductResponse.model_validate(product)
 
 
-@router.get("")
+@router.get("/get/all")
 async def get_all_products(
     session: SessionDep,
 ) -> list[ProductResponse]:
@@ -50,7 +50,7 @@ async def get_all_products(
     return [ProductResponse.model_validate(product) for product in products]
 
 
-@router.get("/{product_id}")
+@router.get("/get/{product_id}")
 async def get_product(
     product_id: Annotated[int, Path(gt=0)],
     session: SessionDep,
@@ -63,7 +63,7 @@ async def get_product(
     return ProductResponse.model_validate(product)
 
 
-@router.patch("/{product_id}")
+@router.patch("/update/{product_id}")
 async def update_product(
     product_id: Annotated[int, Path(gt=0)],
     product_data: ProductUpdateRequest,
@@ -87,7 +87,7 @@ async def update_product(
 
 
 @router.delete(
-    "/{product_id}",
+    "/delete/{product_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def delete_product(

@@ -54,7 +54,7 @@ async def get_all_categories(
 
 
 @router.get(
-    "get/{category_id}",
+    "/get/{category_id}",
     description="Get a specific category",
 )
 async def get_category(
@@ -70,7 +70,7 @@ async def get_category(
 
 
 @router.patch(
-    "update/{category_id}",
+    "/update/{category_id}",
     description="Update a category",
 )
 async def update_category(
@@ -93,7 +93,7 @@ async def update_category(
 
 
 @router.delete(
-    "delete/{category_id}",
+    "/delete/{category_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     description="Delete a category",
 )
