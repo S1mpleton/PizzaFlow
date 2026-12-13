@@ -1,5 +1,4 @@
-
-from sqlmodel import Session, select, update, col, delete
+from sqlmodel import Session, col, delete, select, update
 
 from domain.pizzeria_member import EmployeeRole
 from infrastructure.database.models.pizzeria_member import PizzeriaMember
@@ -29,9 +28,7 @@ def get_pizzeria_memberships(
     user_id: int,
 ) -> list[PizzeriaMember]:
 
-    statement = select(PizzeriaMember).where(
-        col(PizzeriaMember.user_id) == user_id
-    )
+    statement = select(PizzeriaMember).where(col(PizzeriaMember.user_id) == user_id)
 
     return list(session.exec(statement).all())
 
@@ -73,6 +70,7 @@ def update_pizzeria_member(
     )
 
     return session.scalar(stmt)
+
 
 def delete_pizzeria_member(
     session: Session,

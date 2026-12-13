@@ -2,13 +2,13 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlmodel import Session
 
+from domain.pagination import decode_cursor, encode_cursor
 from domain.pizzeria_tasks import (
+    CursorTask,
     PizzeriaCreateTaskData,
     PizzeriaUpdateStatusTaskData,
     PizzeriaUpdateTaskData,
     TaskStatus,
-    decode_cursor,
-    encode_cursor,
 )
 from infrastructure.database.models.pizzeria_task import PizzeriaTask
 from infrastructure.database.repositories import pizzeria_members as member_repo
@@ -100,7 +100,11 @@ def get_tasks_by_cursor(
     cursor_task_data: str | None = None,
     task_status: TaskStatus | None = None,
 ) -> tuple[list[PizzeriaTask], str | None]:
-    cursor_task = None if cursor_task_data is None else decode_cursor(cursor_task_data)
+    cursor_task = (
+        None
+        if cursor_task_data is None
+        else decode_cursor(cursor_task_data, CursorTask)
+    )
 
     tasks = task_repo.get_tasks_by_cursor(
         session=session,
@@ -123,7 +127,7 @@ def get_tasks_by_cursor(
             raise RuntimeError("Task ID was not generated")
 
         next_cursor = encode_cursor(
-            created_at=last_task.created_at, task_id=last_task_id
+            data=CursorTask(id=last_task_id, created_at=last_task.created_at)
         )
 
     return page_tasks, next_cursor

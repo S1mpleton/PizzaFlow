@@ -1,14 +1,14 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlmodel import Session, select, update, col, delete
+from sqlmodel import Session, col, delete, select, update
 
 from infrastructure.database.models.pizzeria import Pizzeria
 
 
 def create_pizzeria(
-        session: Session,
-        name: str,
-        address: str,
+    session: Session,
+    name: str,
+    address: str,
 ) -> Pizzeria:
     pizzeria = Pizzeria(
         name=name,
@@ -22,18 +22,16 @@ def create_pizzeria(
 
 
 def get_pizzeria(
-        session: Session,
-        pizzeria_id: int,
+    session: Session,
+    pizzeria_id: int,
 ) -> Pizzeria | None:
-    statement = select(Pizzeria).where(
-        col(Pizzeria.id) == pizzeria_id
-    )
+    statement = select(Pizzeria).where(col(Pizzeria.id) == pizzeria_id)
 
     return session.exec(statement).first()
 
 
 def get_all_pizzerias(
-        session: Session,
+    session: Session,
 ) -> list[Pizzeria]:
     statement = select(Pizzeria)
 
@@ -56,7 +54,7 @@ def update_pizzeria(
         .values(
             **data,
             version=col(Pizzeria.version) + 1,
-            updated_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(UTC),
         )
         .returning(Pizzeria)
     )
@@ -77,7 +75,3 @@ def delete_pizzeria(
     deleted_id = session.scalar(stmt)
 
     return deleted_id is not None
-
-
-
-
