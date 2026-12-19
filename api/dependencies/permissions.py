@@ -21,6 +21,9 @@ class ValidateUserRole:
         self, user_id: Annotated[int, Depends(ValidateToken())], session: SessionDep
     ) -> int:
         user = user_service.get_user(session=session, user_id=user_id)
+        if self.user_role == UserRole.admin:
+            return user_id
+
         if user.role != self.user_role:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

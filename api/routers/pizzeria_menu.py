@@ -1,15 +1,20 @@
 from typing import Annotated
 
+import grpc
 from fastapi import APIRouter, Depends, Path, Query
 from pydantic import TypeAdapter
 
-from api.dependencies.permissions import RequirePizzeriaRole
+from api.dependencies.permissions import RequirePizzeriaRole, UserRole, ValidateUserRole
 from api.schemas.pizzeria_menu import (
     PizzeriaMenuAddProductRequest,
+    PizzeriaMenuCalculatePriceRequest,
+    PizzeriaMenuCalculatePriceResponse,
     PizzeriaMenuPageResponse,
     PizzeriaMenuResponse,
     PizzeriaMenuUpdateProductRequest,
 )
+from contracts.pricing.config import settings as pricing_server_settings
+from contracts.pricing.v1 import pricing_pb2, pricing_pb2_grpc
 from domain.pizzeria_member import EmployeeRole
 from domain.pizzeria_menu import PizzeriaMenuData
 from domain.pizzeria_products import PizzeriaProductCreateData
@@ -113,6 +118,36 @@ async def pizzeria_menu_update_product(
     )
 
     return PizzeriaMenuResponse(**pizzeria_menu_data.model_dump())
+
+
+@router.post(
+    "/calculate",
+)
+async def pizzeria_menu_calculate(
+    pizzeria_id: Annotated[int, Path(..., description="The ID of the pizzeria")],
+    user_id: Annotated[int, Depends(ValidateUserRole(user_role=UserRole.user))],
+    calculate_price: PizzeriaMenuCalculatePriceRequest,
+) -> PizzeriaMenuCalculatePriceResponse:
+    async with grpc.aio.insecure_channel(
+        pricing_server_settings.pricing_server_url
+    ) as channel:
+        stub = pricing_pb2_grpc.PricingServiceStub(channel)
+
+        response = await stub.CalculatePrice(
+            pricing_pb2.CalculatePriceRequest(
+                pizzeria_id=pizzeria_id,
+                products=[
+                    pricing_pb2.ProductItem(
+                        product_id=product.product_id,
+                        count=product.count,
+                    )
+                    for product in calculate_price.products
+                ],
+            ),
+            timeout=2.0,
+        )
+
+        return PizzeriaMenuCalculatePriceResponse(total_price=response.total_price)
 
 
 @router.delete(

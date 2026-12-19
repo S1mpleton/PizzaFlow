@@ -27,3 +27,16 @@ class PizzeriaMenuResponse(BaseModel):
 class PizzeriaMenuPageResponse(BaseModel):
     menu: list[PizzeriaMenuResponse]
     next_cursor: str | None = None
+
+
+class PizzeriaMenuProductItemRequest(BaseModel):
+    product_id: int
+    count: int
+
+
+class PizzeriaMenuCalculatePriceRequest(BaseModel):
+    products: list[PizzeriaMenuProductItemRequest]
+
+
+class PizzeriaMenuCalculatePriceResponse(BaseModel):
+    total_price: int
