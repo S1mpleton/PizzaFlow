@@ -1,9 +1,9 @@
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, delete, select
 
 from infrastructure.database.models.pizzeria_product import PizzeriaProduct
 
 
-def create_pizzeria_product(
+def create_product_association(
     session: Session,
     pizzeria_product: PizzeriaProduct,
 ) -> PizzeriaProduct:
@@ -13,7 +13,7 @@ def create_pizzeria_product(
     return pizzeria_product
 
 
-def get_pizzeria_product(
+def get_product_association(
     session: Session, pizzeria_id: int, product_id: int
 ) -> PizzeriaProduct | None:
 
@@ -25,8 +25,25 @@ def get_pizzeria_product(
     return session.exec(statement).first()
 
 
-def delete_pizzeria_product(
+def update_product_association(
     session: Session,
     pizzeria_product: PizzeriaProduct,
-) -> None:
-    session.delete(pizzeria_product)
+) -> PizzeriaProduct:
+
+    session.add(pizzeria_product)
+    session.flush()
+
+    return pizzeria_product
+
+
+def delete_product_association(
+    session: Session, pizzeria_id: int, product_id: int
+) -> bool:
+    statement = delete(PizzeriaProduct).where(
+        col(PizzeriaProduct.pizzeria_id) == pizzeria_id,
+        col(PizzeriaProduct.product_id) == product_id,
+    )
+
+    result = session.exec(statement)
+
+    return result.rowcount > 0

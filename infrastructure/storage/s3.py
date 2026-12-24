@@ -1,10 +1,9 @@
 from boto3.session import Session
 from botocore.client import BaseClient
-
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-from infrastructure.storage.config import settings, EXPIRES_IN
+from infrastructure.storage.config import EXPIRES_IN, settings
 
 
 # YouTube code
@@ -70,10 +69,10 @@ class S3Storage:
         return response["UploadId"]
 
     def generate_part_upload_url(
-            self,
-            object_key: str,
-            upload_id: str,
-            part_number: int,
+        self,
+        object_key: str,
+        upload_id: str,
+        part_number: int,
     ) -> str:
         return self._client.generate_presigned_url(
             ClientMethod="upload_part",
@@ -95,9 +94,9 @@ class S3Storage:
         )
 
     def list_uploaded_parts(
-            self,
-            object_key: str,
-            upload_id: str,
+        self,
+        object_key: str,
+        upload_id: str,
     ) -> list[dict]:
         parts = []
         paginator = self._client.get_paginator("list_parts")
@@ -111,11 +110,13 @@ class S3Storage:
         for page in pages:
             for part in page.get("Parts", []):
                 print("PART:", part)
-                parts.append({
-                    "PartNumber": part["PartNumber"],
-                    "ETag": part["ETag"],
-                    "Size": part["Size"]
-                })
+                parts.append(
+                    {
+                        "PartNumber": part["PartNumber"],
+                        "ETag": part["ETag"],
+                        "Size": part["Size"],
+                    }
+                )
 
         return sorted(
             parts,
@@ -123,10 +124,10 @@ class S3Storage:
         )
 
     def complete_multipart(
-            self,
-            object_key: str,
-            upload_id: str,
-            parts: list[dict],
+        self,
+        object_key: str,
+        upload_id: str,
+        parts: list[dict],
     ) -> None:
 
         if not parts:
@@ -149,7 +150,7 @@ class S3Storage:
             },
         )
 
-    def generate_download_url(self,object_key: str) -> str:
+    def generate_download_url(self, object_key: str) -> str:
         return self._client.generate_presigned_url(
             ClientMethod="get_object",
             Params={

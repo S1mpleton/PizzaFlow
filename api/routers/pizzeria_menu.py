@@ -1,7 +1,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query
-from pydantic import TypeAdapter
 
 from api.dependencies.permissions import RequirePizzeriaRole
 from api.schemas.pizzeria_menu import (
@@ -10,15 +9,9 @@ from api.schemas.pizzeria_menu import (
     PizzeriaMenuResponse,
     PizzeriaMenuUpdateProductRequest,
 )
+from contracts.catalog import dto
+from contracts.catalog.getter import CatalogClientDep
 from domain.pizzeria_member import EmployeeRole
-from domain.pizzeria_menu import PizzeriaMenuData
-from domain.pizzeria_products import PizzeriaProductCreateData
-from infrastructure.database.session import SessionDep
-from infrastructure.redis.getter import RedisClientDep
-from services import pizzeria_menu as pizzeria_menu_service
-from services import pizzeria_products as pizzeria_product_service
-
-menu_adapter = TypeAdapter(list[PizzeriaMenuData])
 
 router = APIRouter(
     prefix="/menu",
@@ -35,24 +28,20 @@ async def pizzeria_menu_add(
     user_id: Annotated[
         int, Depends(RequirePizzeriaRole(allowed_roles={EmployeeRole.manager}))
     ],
-    session: SessionDep,
+    catalog_client: CatalogClientDep,
     product_menu_data: PizzeriaMenuAddProductRequest,
 ) -> PizzeriaMenuResponse:
 
-    pizzeria_product_service.create_pizzeria_product(
-        session=session,
-        pizzeria_product_data=PizzeriaProductCreateData(
-            **product_menu_data.model_dump(),
+    add_menu_product_response = await catalog_client.add_menu_product(
+        dto.AddMenuProductRequest(
             pizzeria_id=pizzeria_id,
             product_id=product_id,
-        ),
+            price=product_menu_data.price,
+            is_available=product_menu_data.is_available,
+        )
     )
 
-    pizzeria_menu_data = pizzeria_menu_service.get_pizzeria_menu_product(
-        session=session, pizzeria_id=pizzeria_id, product_id=product_id
-    )
-
-    return PizzeriaMenuResponse(**pizzeria_menu_data.model_dump())
+    return PizzeriaMenuResponse(**add_menu_product_response.product.model_dump())
 
 
 @router.get("/get/page/cursor")
@@ -61,29 +50,23 @@ async def pizzeria_menu_get_page_by_corsor(
     user_id: Annotated[
         int, Depends(RequirePizzeriaRole(allowed_roles={EmployeeRole.manager}))
     ],
-    session: SessionDep,
-    redis_client: RedisClientDep,
+    catalog_client: CatalogClientDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    cursor_menu_data: str | None = None,
+    cursor: str | None = None,
 ) -> PizzeriaMenuPageResponse:
 
-    (
-        pizzeria_menu_page,
-        cursor_menu,
-    ) = await pizzeria_menu_service.get_pizzeria_menu_by_cursor(
-        session=session,
-        redis_client=redis_client,
-        pizzeria_id=pizzeria_id,
-        limit=limit,
-        cursor_menu_data=cursor_menu_data,
+    get_menu_product_response = await catalog_client.get_menu_product_page(
+        dto.GetMenuProductPageRequest(
+            pizzeria_id=pizzeria_id, limit=limit, cursor=cursor
+        )
     )
 
     return PizzeriaMenuPageResponse(
         menu=[
-            PizzeriaMenuResponse(**menu_data.model_dump())
-            for menu_data in pizzeria_menu_page
+            PizzeriaMenuResponse(**menu_product.model_dump())
+            for menu_product in get_menu_product_response.menu
         ],
-        next_cursor=cursor_menu,
+        next_cursor=get_menu_product_response.next_cursor,
     )
 
 
@@ -96,23 +79,20 @@ async def pizzeria_menu_update_product(
     user_id: Annotated[
         int, Depends(RequirePizzeriaRole(allowed_roles={EmployeeRole.manager}))
     ],
-    session: SessionDep,
+    catalog_client: CatalogClientDep,
     update_menu_product: PizzeriaMenuUpdateProductRequest,
 ) -> PizzeriaMenuResponse:
-    pizzeria_product_service.create_pizzeria_product(
-        session=session,
-        pizzeria_product_data=PizzeriaProductCreateData(
-            **update_menu_product.model_dump(),
+
+    update_menu_product_response = await catalog_client.update_menu_product(
+        dto.UpdateMenuProductRequest(
             pizzeria_id=pizzeria_id,
             product_id=product_id,
-        ),
+            price=update_menu_product.price,
+            is_available=update_menu_product.is_available,
+        )
     )
 
-    pizzeria_menu_data = pizzeria_menu_service.get_pizzeria_menu_product(
-        session=session, pizzeria_id=pizzeria_id, product_id=product_id
-    )
-
-    return PizzeriaMenuResponse(**pizzeria_menu_data.model_dump())
+    return PizzeriaMenuResponse(**update_menu_product_response.product.model_dump())
 
 
 @router.delete(
@@ -124,9 +104,12 @@ async def pizzeria_menu_delete_product(
     user_id: Annotated[
         int, Depends(RequirePizzeriaRole(allowed_roles={EmployeeRole.manager}))
     ],
-    session: SessionDep,
+    catalog_client: CatalogClientDep,
 ) -> None:
 
-    pizzeria_product_service.delete_pizzeria_product(
-        session=session, pizzeria_id=pizzeria_id, product_id=product_id
+    await catalog_client.delete_menu_product(
+        dto.DeleteMenuProductRequest(
+            pizzeria_id=pizzeria_id,
+            product_id=product_id,
+        )
     )
