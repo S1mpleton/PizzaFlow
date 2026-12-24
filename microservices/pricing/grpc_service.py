@@ -61,7 +61,7 @@ class PricingService(pricing_pb2_grpc.PricingServiceServicer):
                 product_id=item.product_id,
                 count=item.count,
             )
-            for item in request.products
+            for item in request.product_items
         ]
 
         total = await calculator_service.calculate_price(

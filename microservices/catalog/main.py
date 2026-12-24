@@ -4,8 +4,8 @@ from contextlib import contextmanager
 import grpc
 import redis.asyncio as redis
 
-from contracts.pricing.config import settings as pricing_settings
-from contracts.pricing.v1 import pricing_pb2_grpc
+from contracts.catalog.config import settings as catalog_settings
+from contracts.catalog.v1 import catalog_pb2_grpc
 from infrastructure.database.session import get_session
 from infrastructure.redis.config import settings as redis_settings
 
@@ -21,14 +21,15 @@ async def serve():
 
     server = grpc.aio.server()
 
-    pricing_service = CatalogService(
-        redis_client=redis_client, session_factory=session_factory
+    catalog_service = CatalogService(
+        redis_client=redis_client,
+        session_factory=session_factory,
     )
 
     # Register server
-    pricing_pb2_grpc.add_PricingServiceServicer_to_server(pricing_service, server)
+    catalog_pb2_grpc.add_CatalogServiceServicer_to_server(catalog_service, server)
 
-    server.add_insecure_port(pricing_settings.pricing_server_url)
+    server.add_insecure_port(catalog_settings.catalog_server_url)
 
     try:
         await server.start()

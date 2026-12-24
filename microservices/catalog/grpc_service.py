@@ -88,18 +88,19 @@ class CatalogService(catalog_pb2_grpc.CatalogServiceServicer):
 
     @grpc_error_handler
     async def GetMenuProductsByProductIds(self, request, context):
+
         with self.session_factory() as session:
             menu_products = await catalog_service.get_catalog_items_by_product_ids(
                 session=session,
                 redis_client=self.redis_client,
                 pizzeria_id=request.pizzeria_id,
-                product_ids=request.products_ids,
+                product_ids=list(request.product_ids),
             )
 
-        return catalog_pb2.GetMenuProductsResponse(
+        return catalog_pb2.GetMenuProductsByProductIdsResponse(
             menu=[
-                catalog_pb2.MenuProduct(**menu_product.model_dump(exclude_none=True))
-                for menu_product in menu_products
+                catalog_pb2.MenuProduct(**product.model_dump(exclude_none=True))
+                for product in menu_products
             ]
         )
 
@@ -138,8 +139,9 @@ class CatalogService(catalog_pb2_grpc.CatalogServiceServicer):
 
         with self.session_factory() as session:
             product_association_data = (
-                product_association_service.create_product_association(
+                await product_association_service.create_product_association(
                     session=session,
+                    redis_client=self.redis_client,
                     pizzeria_id=request.pizzeria_id,
                     product_id=request.product_id,
                     create_product_association_data=create_product_association_data,
@@ -193,8 +195,9 @@ class CatalogService(catalog_pb2_grpc.CatalogServiceServicer):
     @grpc_error_handler
     async def DeleteMenuProduct(self, request, context):
         with self.session_factory() as session:
-            product_association_service.delete_product_association(
+            await product_association_service.delete_product_association(
                 session=session,
+                redis_client=self.redis_client,
                 pizzeria_id=request.pizzeria_id,
                 product_id=request.product_id,
             )

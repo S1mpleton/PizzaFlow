@@ -17,8 +17,9 @@ from ..domain.models import (
 )
 
 
-def create_product_association(
+async def create_product_association(
     session: Session,
+    redis_client: Redis,
     pizzeria_id: int,
     product_id: int,
     create_product_association_data: CreateProductАssociationData,
@@ -43,6 +44,8 @@ def create_product_association(
     except SQLAlchemyError:
         session.rollback()
         raise
+
+    await redis_client.delete(f"pizzeria:{pizzeria_id}:menu")
 
     return ProductАssociationData.model_validate(pizzeria_product)
 
@@ -104,8 +107,8 @@ async def update_product_association(
     return ProductАssociationData.model_validate(pizzeria_product)
 
 
-def delete_product_association(
-    session: Session, pizzeria_id: int, product_id: int
+async def delete_product_association(
+    session: Session, redis_client: Redis, pizzeria_id: int, product_id: int
 ) -> None:
     try:
         is_deleted = product_association_repo.delete_product_association(
@@ -119,3 +122,5 @@ def delete_product_association(
 
     if not is_deleted:
         raise CatalogItemNotFound("Pizzeria product not found")
+
+    await redis_client.delete(f"pizzeria:{pizzeria_id}:menu")

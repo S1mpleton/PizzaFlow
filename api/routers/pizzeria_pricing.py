@@ -26,7 +26,10 @@ async def pizzeria_menu_calculate(
     calculate_data: PizzeriaCalculatePriceRequest,
 ) -> PizzeriaCalculatePriceResponse:
     calc_price_client = await pricing_client.calculate_price(
-        CalculatePriceRequest(**calculate_data.model_dump())
+        CalculatePriceRequest(
+            pizzeria_id=pizzeria_id,
+            **calculate_data.model_dump(),
+        )
     )
 
     return PizzeriaCalculatePriceResponse(**calc_price_client.model_dump())

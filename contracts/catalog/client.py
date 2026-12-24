@@ -29,6 +29,21 @@ class CatalogClient:
         )
         return _from_proto(response, dto.GetMenuProductPageResponse)
 
+    async def get_menu_products_by_product_ids(
+        self,
+        request: dto.GetMenuProductsByProductIdsRequest,
+    ) -> dto.GetMenuProductsByProductIdsResponse:
+
+        response = await self.stub.GetMenuProductsByProductIds(
+            catalog_pb2.GetMenuProductsByProductIdsRequest(
+                pizzeria_id=request.pizzeria_id,
+                product_ids=request.product_ids,
+            ),
+            timeout=self.timeout,
+        )
+
+        return _from_proto(response, dto.GetMenuProductsByProductIdsResponse)
+
     async def add_menu_product(
         self, request: dto.AddMenuProductRequest
     ) -> dto.AddMenuProductResponse:
