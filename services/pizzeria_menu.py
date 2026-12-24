@@ -1,11 +1,11 @@
 from fastapi import HTTPException, status
+from microservices.catalog.repositories import pizzeria_catalog as pizzeria_menu_repo
 from redis.asyncio import Redis
 from sqlmodel import Session
 
 from domain.pagination import decode_cursor, encode_cursor
-from domain.pizzeria_menu import CursorMenu, PizzeriaMenuData
-from infrastructure.database.repositories import pizzeria_menu as pizzeria_menu_repo
 from infrastructure.redis.decorators import cached
+from microservices.catalog.domain.models import CursorMenu, PizzeriaMenuData
 
 
 def get_pizzeria_menu_product(

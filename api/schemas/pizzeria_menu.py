@@ -1,6 +1,24 @@
 from pydantic import BaseModel, Field
 
 
+class GetMenuProductRequest(BaseModel):
+    pizzeria_id: int
+    product_id: int
+
+
+class GetPizzeriaMenuResponse(BaseModel):
+    product_id: int
+    category_id: int
+
+    name: str
+    description: str
+    image_id: int | None = None
+
+    price: int
+
+    is_available: bool = Field(default=False)
+
+
 class PizzeriaMenuAddProductRequest(BaseModel):
     price: int
     is_available: bool
@@ -27,16 +45,3 @@ class PizzeriaMenuResponse(BaseModel):
 class PizzeriaMenuPageResponse(BaseModel):
     menu: list[PizzeriaMenuResponse]
     next_cursor: str | None = None
-
-
-class PizzeriaMenuProductItemRequest(BaseModel):
-    product_id: int
-    count: int
-
-
-class PizzeriaMenuCalculatePriceRequest(BaseModel):
-    products: list[PizzeriaMenuProductItemRequest]
-
-
-class PizzeriaMenuCalculatePriceResponse(BaseModel):
-    total_price: int

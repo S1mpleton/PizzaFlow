@@ -29,10 +29,7 @@ def cached(key_builder, response_type):
 
             result = await func(*args, **kwargs)
 
-            await cache.set(
-                key=key,
-                value=adapter.dump_json(result).decode(),
-            )
+            await cache.set(key=key, value=adapter.dump_json(result).decode(), ttl=120)
 
             return result
 

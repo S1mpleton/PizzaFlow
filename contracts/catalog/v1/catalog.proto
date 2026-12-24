@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package catalog.v1;
+
+service CatalogService {
+  rpc GetMenuProduct(GetMenuProductRequest) returns (GetMenuProductResponse);
+
+  rpc GetMenuProducts(GetMenuProductsRequest) returns (GetMenuProductsResponse);
+
+  rpc GetMenuProductsByProductIds(GetMenuProductsByProductIdsRequest) returns (GetMenuProductsByProductIdsResponse);
+
+  rpc GetMenuPage(GetMenuPageRequest) returns (GetMenuPageResponse);
+
+  rpc AddMenuProduct(AddMenuProductRequest) returns (AddMenuProductResponse);
+
+  rpc UpdateMenuProduct(UpdateMenuProductRequest) returns (UpdateMenuProductResponse);
+
+  rpc DeleteMenuProduct(DeleteMenuProductRequest) returns (DeleteMenuProductResponse);
+}
+
+message MenuProduct {
+  int64 product_id = 1;
+  int64 category_id = 2;
+  optional int64 image_id = 3;
+
+  string name = 4;
+  string description = 5;
+  int64 price = 6;
+
+  bool is_available = 7;
+}
+
+// Request 
+message GetMenuProductRequest {
+  int64 pizzeria_id = 1;
+  int64 product_id = 2;
+}
+
+message GetMenuProductsRequest {
+  int64 pizzeria_id = 1;
+}
+
+message GetMenuPageRequest {
+  int64 pizzeria_id = 1;
+  optional int32 limit = 2;
+  optional string cursor = 3;
+}
+
+message GetMenuProductsByProductIdsRequest {
+  int64 pizzeria_id = 1;
+  repeated int64 product_ids = 2;
+}
+
+message AddMenuProductRequest {
+  int64 pizzeria_id = 1;
+  int64 product_id = 2;
+
+  int64 price = 3;
+  bool is_available = 4;
+}
+
+message UpdateMenuProductRequest {
+  int64 pizzeria_id = 1;
+  int64 product_id = 2;
+
+  optional int64 price = 3;
+  optional bool is_available = 4;
+}
+
+message DeleteMenuProductRequest {
+  int64 pizzeria_id = 1;
+  int64 product_id = 2;
+}
+
+// Response 
+message GetMenuProductResponse {
+  MenuProduct product = 1;
+}
+
+message GetMenuProductsResponse {
+  repeated MenuProduct menu = 1;
+}
+
+message GetMenuProductsByProductIdsResponse {
+  repeated MenuProduct menu = 1;
+}
+
+message GetMenuPageResponse {
+  repeated MenuProduct menu = 1;
+  optional string next_cursor = 2;
+}
+
+message AddMenuProductResponse {
+  MenuProduct product = 1;
+}
+
+message UpdateMenuProductResponse {
+  MenuProduct product = 1;
+}
+
+message DeleteMenuProductResponse {
+  bool is_success = 1;
+}
