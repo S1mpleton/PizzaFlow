@@ -29,6 +29,9 @@ async def create_product_association(
         pizzeria_id=pizzeria_id,
         product_id=product_id,
     )
+    if create_product_association_data.price < 0:
+        raise InvalidCatalogOperation("Price cannot be negative")
+
     try:
         product_association_repo.create_product_association(session, pizzeria_product)
         session.commit()

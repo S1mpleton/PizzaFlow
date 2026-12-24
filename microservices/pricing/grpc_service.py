@@ -1,3 +1,4 @@
+import logging
 from functools import wraps
 
 import grpc
@@ -12,6 +13,8 @@ from .domain.exeptions import (
 )
 from .domain.models import ProductItemData
 from .services import calculator as calculator_service
+
+logger = logging.getLogger(__name__)
 
 
 def grpc_error_handler(func):
@@ -40,11 +43,19 @@ def grpc_error_handler(func):
                 str(exc),
             )
 
-        print("Unhandled Catalog error")
-        await context.abort(
-            grpc.StatusCode.INTERNAL,
-            "Internal server error",
-        )
+        except grpc.aio.AioRpcError as exc:
+            await context.abort(
+                exc.code(),
+                "Catalog request failed",
+            )
+
+        except Exception:
+            logger.exception("Unhandled Pricing error")
+
+            await context.abort(
+                grpc.StatusCode.INTERNAL,
+                "Internal server error",
+            )
 
     return wrapper
 

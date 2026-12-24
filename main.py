@@ -1,11 +1,13 @@
 from contextlib import asynccontextmanager
 
+import grpc
 import redis.asyncio as redis
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api import router_api
+from api.exceptions.grpc import grpc_exception_handler
 from contracts.catalog.client import CatalogClient
 from contracts.catalog.config import settings as catalog_client_settings
 from contracts.pricing.client import PricingClient
@@ -48,6 +50,13 @@ async def lifespan(lifespan_app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+app.add_exception_handler(
+    grpc.aio.AioRpcError,
+    grpc_exception_handler,
+)
+
+
 app.include_router(router_api)
 
 app.add_middleware(

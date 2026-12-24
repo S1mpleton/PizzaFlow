@@ -41,11 +41,12 @@ def grpc_error_handler(func):
                 str(exc),
             )
 
-        print("Unhandled Catalog error")
-        await context.abort(
-            grpc.StatusCode.INTERNAL,
-            "Internal server error",
-        )
+        except Exception:
+            print("Unhandled Catalog error")
+            await context.abort(
+                grpc.StatusCode.INTERNAL,
+                "Internal server error",
+            )
 
     return wrapper
 

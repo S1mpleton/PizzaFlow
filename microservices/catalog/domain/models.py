@@ -2,12 +2,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class CreateProductАssociationData(BaseModel):
-    price: int
+    price: int = Field(ge=0)
     is_available: bool
 
 
 class UpdateProductAssociationData(BaseModel):
-    price: int | None = None
+    price: int | None = Field(ge=0, default=None)
     is_available: bool | None = None
 
 
